@@ -8,6 +8,7 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -19,6 +20,9 @@ import org.springframework.core.io.DefaultResourceLoader;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.MediaTypeFactory;
 import org.springframework.http.server.PathContainer;
 import org.springframework.stereotype.Component;
 import org.springframework.util.Assert;
@@ -30,6 +34,7 @@ import org.springframework.web.reactive.function.server.ServerResponse;
 import org.springframework.web.reactive.resource.NoResourceFoundException;
 import org.springframework.web.util.pattern.PathPatternParser;
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 import run.halo.app.core.extension.ReverseProxy;
 import run.halo.app.core.extension.ReverseProxy.FileReverseProxyProvider;
 import run.halo.app.core.extension.ReverseProxy.ReverseProxyRule;
@@ -53,6 +58,7 @@ public class ReverseProxyRouterFunctionFactory {
     private final PluginManager pluginManager;
     private final ApplicationContext applicationContext;
     private final WebProperties webProperties;
+    private final PrecompressedResourceCache precompressedResourceCache;
 
     /**
      * Create {@link RouterFunction} according to the {@link ReverseProxy} custom resource configuration of the plugin.
@@ -87,9 +93,7 @@ public class ReverseProxyRouterFunctionFactory {
                             return Mono.error(new NoResourceFoundException(request.uri(), routePath));
                         }
                         if (!useLastModified) {
-                            return ServerResponse.ok()
-                                    .cacheControl(finalCacheControl)
-                                    .body(BodyInserters.fromResource(resource));
+                            return serveResource(request, resource, finalCacheControl, null, pluginName);
                         }
                         Instant lastModified;
                         try {
@@ -101,14 +105,56 @@ public class ReverseProxyRouterFunctionFactory {
                             return Mono.error(e);
                         }
                         return request.checkNotModified(lastModified)
-                                .switchIfEmpty(Mono.defer(() -> ServerResponse.ok()
-                                        .cacheControl(finalCacheControl)
-                                        .lastModified(lastModified)
-                                        .body(BodyInserters.fromResource(resource))));
+                                .switchIfEmpty(Mono.defer(() ->
+                                        serveResource(request, resource, finalCacheControl, lastModified, pluginName)));
                     });
                 })
                 .reduce(RouterFunction::and)
                 .orElse(null);
+    }
+
+    /**
+     * Serves the resource, preferring a cached maximum-quality compressed variant when the client accepts one;
+     * otherwise streams the original resource (which the server may still compress on the fly).
+     */
+    private Mono<ServerResponse> serveResource(
+            ServerRequest request,
+            Resource resource,
+            CacheControl cacheControl,
+            @Nullable Instant lastModified,
+            String pluginName) {
+        var filename = resource.getFilename();
+        var coding = filename != null && precompressedResourceCache.isCompressible(filename)
+                ? precompressedResourceCache.chooseCoding(request.headers().firstHeader(HttpHeaders.ACCEPT_ENCODING))
+                : Optional.<String>empty();
+        var serveOriginal = Mono.defer(() -> {
+            var responseBuilder = ServerResponse.ok().cacheControl(cacheControl);
+            if (lastModified != null) {
+                responseBuilder.lastModified(lastModified);
+            }
+            return responseBuilder.body(BodyInserters.fromResource(resource));
+        });
+        if (coding.isEmpty()) {
+            return serveOriginal;
+        }
+        var cacheKey =
+                pluginName + ':' + request.path() + ':' + (lastModified == null ? 0 : lastModified.toEpochMilli());
+        return Mono.fromCallable(() -> precompressedResourceCache.getCompressed(cacheKey, resource, coding.get()))
+                .subscribeOn(Schedulers.boundedElastic())
+                .flatMap(compressed -> compressed
+                        .map(bytes -> {
+                            var responseBuilder = ServerResponse.ok()
+                                    .cacheControl(cacheControl)
+                                    .header(HttpHeaders.CONTENT_ENCODING, coding.get())
+                                    .header(HttpHeaders.VARY, HttpHeaders.ACCEPT_ENCODING)
+                                    .contentType(MediaTypeFactory.getMediaType(filename)
+                                            .orElse(MediaType.APPLICATION_OCTET_STREAM));
+                            if (lastModified != null) {
+                                responseBuilder.lastModified(lastModified);
+                            }
+                            return responseBuilder.bodyValue(bytes);
+                        })
+                        .orElse(serveOriginal));
     }
 
     private String nullSafePluginName(String pluginName) {
