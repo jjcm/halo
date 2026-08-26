@@ -1,4 +1,5 @@
 [versions]
+brotli4j = '1.18.0'
 lucene = '10.5.0'
 resilience4j = '2.4.0'
 therapi = '0.15.0'
@@ -15,6 +16,13 @@ therapi-runtime-javadoc-scribe = { module = 'com.github.therapi:therapi-runtime-
 
 resilience4j-springboot3 = { module = 'io.github.resilience4j:resilience4j-spring-boot4', version.ref = 'resilience4j' }
 resilience4j-reactor = { module = 'io.github.resilience4j:resilience4j-reactor', version.ref = 'resilience4j' }
+
+brotli4j = { module = 'com.aayushatharva.brotli4j:brotli4j', version.ref = 'brotli4j' }
+brotli4j-native-linux-x8664 = { module = 'com.aayushatharva.brotli4j:native-linux-x86_64', version.ref = 'brotli4j' }
+brotli4j-native-linux-aarch64 = { module = 'com.aayushatharva.brotli4j:native-linux-aarch64', version.ref = 'brotli4j' }
+brotli4j-native-osx-x8664 = { module = 'com.aayushatharva.brotli4j:native-osx-x86_64', version.ref = 'brotli4j' }
+brotli4j-native-osx-aarch64 = { module = 'com.aayushatharva.brotli4j:native-osx-aarch64', version.ref = 'brotli4j' }
+brotli4j-native-windows-x8664 = { module = 'com.aayushatharva.brotli4j:native-windows-x86_64', version.ref = 'brotli4j' }
 
 apache-commons-lang3 = 'org.apache.commons:commons-lang3:3.20.0'
 apache-tika-core = 'org.apache.tika:tika-core:3.2.3'

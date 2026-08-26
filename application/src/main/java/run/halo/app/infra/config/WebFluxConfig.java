@@ -31,7 +31,6 @@ import org.springframework.web.reactive.config.WebFluxConfigurer;
 import org.springframework.web.reactive.function.server.RouterFunction;
 import org.springframework.web.reactive.function.server.RouterFunctions;
 import org.springframework.web.reactive.function.server.ServerResponse;
-import org.springframework.web.reactive.resource.EncodedResourceResolver;
 import org.springframework.web.reactive.resource.PathResourceResolver;
 import org.springframework.web.reactive.result.method.annotation.RequestMappingHandlerAdapter;
 import org.springframework.web.reactive.result.view.ViewResolutionResultHandler;
@@ -167,7 +166,7 @@ public class WebFluxConfig implements WebFluxConfigurer {
                 .setCacheControl(cacheControl)
                 .setUseLastModified(useLastModified)
                 .resourceChain(true)
-                .addResolver(new EncodedResourceResolver())
+                .addResolver(new PreferredEncodedResourceResolver())
                 .addResolver(new PathResourceResolver());
 
         // Additional resource mappings
@@ -199,7 +198,7 @@ public class WebFluxConfig implements WebFluxConfigurer {
                 .setCacheControl(cacheControl)
                 .setUseLastModified(useLastModified)
                 .resourceChain(true)
-                .addResolver(new EncodedResourceResolver())
+                .addResolver(new PreferredEncodedResourceResolver())
                 .addResolver(new PathResourceResolver());
     }
 

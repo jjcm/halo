@@ -14,12 +14,12 @@ import org.springframework.web.reactive.HandlerMapping;
 import org.springframework.web.reactive.config.ResourceHandlerRegistry;
 import org.springframework.web.reactive.config.WebFluxConfigurer;
 import org.springframework.web.reactive.resource.AbstractResourceResolver;
-import org.springframework.web.reactive.resource.EncodedResourceResolver;
 import org.springframework.web.reactive.resource.NoResourceFoundException;
 import org.springframework.web.reactive.resource.ResourceResolverChain;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 import run.halo.app.infra.ThemeRootGetter;
+import run.halo.app.infra.config.PreferredEncodedResourceResolver;
 import run.halo.app.infra.exception.AccessDeniedException;
 import run.halo.app.infra.utils.FileUtils;
 import run.halo.app.theme.ThemeScreenshots;
@@ -51,19 +51,19 @@ public class ThemeWebFluxConfigurer implements WebFluxConfigurer {
                 .setCacheControl(cacheControl)
                 .setUseLastModified(useLastModified)
                 .resourceChain(true)
-                .addResolver(new EncodedResourceResolver())
+                .addResolver(new PreferredEncodedResourceResolver())
                 .addResolver(new ThemeScreenshotResourceResolver(themeRootGetter.get()));
         registry.addResourceHandler("/themes/{themeName}/ui-plugin/assets/{*resourcePaths}")
                 .setCacheControl(cacheControl)
                 .setUseLastModified(useLastModified)
                 .resourceChain(true)
-                .addResolver(new EncodedResourceResolver())
+                .addResolver(new PreferredEncodedResourceResolver())
                 .addResolver(new ThemeUiResourceResolver(themeRootGetter.get()));
         registry.addResourceHandler("/themes/{themeName}/assets/{*resourcePaths}")
                 .setCacheControl(cacheControl)
                 .setUseLastModified(useLastModified)
                 .resourceChain(true)
-                .addResolver(new EncodedResourceResolver())
+                .addResolver(new PreferredEncodedResourceResolver())
                 .addResolver(new ThemePathResourceResolver(themeRootGetter.get()));
     }
 
