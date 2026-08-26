@@ -58,6 +58,7 @@ import run.halo.app.infra.SystemVersionSupplier;
 import run.halo.app.infra.ThemeRootGetter;
 import run.halo.app.infra.exception.ThemeInstallationException;
 import run.halo.app.infra.utils.JsonUtils;
+import run.halo.app.theme.ThemeAssetsPrecompressor;
 
 @ExtendWith(MockitoExtension.class)
 class ThemeServiceImplTest {
@@ -74,6 +75,9 @@ class ThemeServiceImplTest {
     @Mock
     SystemConfigFetcher systemConfigFetcher;
 
+    @Mock
+    ThemeAssetsPrecompressor themeAssetsPrecompressor;
+
     @InjectMocks
     ThemeServiceImpl themeService;
 
@@ -87,6 +91,7 @@ class ThemeServiceImplTest {
         Files.createDirectory(themeRoot.get());
 
         lenient().when(systemVersionSupplier.get()).thenReturn(Version.parse("0.0.0"));
+        lenient().when(themeAssetsPrecompressor.precompress(any())).thenReturn(Mono.empty());
     }
 
     @AfterEach
