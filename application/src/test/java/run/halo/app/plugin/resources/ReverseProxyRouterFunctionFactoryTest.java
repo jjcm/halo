@@ -49,6 +49,9 @@ class ReverseProxyRouterFunctionFactoryTest {
     @Spy
     WebProperties webProperties = new WebProperties();
 
+    @Spy
+    PrecompressedResourceCache precompressedResourceCache = new PrecompressedResourceCache();
+
     @InjectMocks
     private ReverseProxyRouterFunctionFactory factory;
 
