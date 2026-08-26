@@ -101,6 +101,14 @@ dependencies {
 
     annotationProcessor 'com.github.therapi:therapi-runtime-javadoc-scribe'
 
+    // Brotli encoder for precompressing static assets and runtime response compression
+    implementation libs.brotli4j
+    runtimeOnly libs.brotli4j.native.linux.x8664
+    runtimeOnly libs.brotli4j.native.linux.aarch64
+    runtimeOnly libs.brotli4j.native.osx.x8664
+    runtimeOnly libs.brotli4j.native.osx.aarch64
+    runtimeOnly libs.brotli4j.native.windows.x8664
+
     // webjars
     runtimeOnly 'org.webjars.npm:jsencrypt:3.5.4'
     runtimeOnly 'org.webjars.npm:normalize.css:8.0.1'

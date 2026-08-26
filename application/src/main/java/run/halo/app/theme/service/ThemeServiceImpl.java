@@ -54,6 +54,7 @@ import run.halo.app.infra.properties.HaloProperties;
 import run.halo.app.infra.utils.FileUtils;
 import run.halo.app.infra.utils.SettingUtils;
 import run.halo.app.infra.utils.VersionUtils;
+import run.halo.app.theme.ThemeAssetsPrecompressor;
 
 @Slf4j
 @Service
@@ -69,6 +70,8 @@ public class ThemeServiceImpl implements ThemeService {
 
     private final SystemConfigFetcher systemConfigFetcher;
 
+    private final ThemeAssetsPrecompressor themeAssetsPrecompressor;
+
     private final Scheduler scheduler = Schedulers.boundedElastic();
 
     public ThemeServiceImpl(
@@ -76,12 +79,14 @@ public class ThemeServiceImpl implements ThemeService {
             ThemeRootGetter themeRoot,
             HaloProperties haloProperties,
             SystemVersionSupplier systemVersionSupplier,
-            SystemConfigFetcher systemConfigFetcher) {
+            SystemConfigFetcher systemConfigFetcher,
+            ThemeAssetsPrecompressor themeAssetsPrecompressor) {
         this.client = client;
         this.themeRoot = themeRoot;
         this.haloProperties = haloProperties;
         this.systemVersionSupplier = systemVersionSupplier;
         this.systemConfigFetcher = systemConfigFetcher;
+        this.themeAssetsPrecompressor = themeAssetsPrecompressor;
     }
 
     @Override
@@ -168,7 +173,9 @@ public class ThemeServiceImpl implements ThemeService {
                                             copyRecursively(themeManifest.getParent(), themePath);
                                             return themePath;
                                         });
-                                        return copyTheme.then(this.persistent(newTheme, true));
+                                        return copyTheme
+                                                .delayUntil(themeAssetsPrecompressor::precompress)
+                                                .then(this.persistent(newTheme, true));
                                     });
                         },
                         FileUtils::deleteRecursivelyAndSilently)
@@ -178,7 +185,9 @@ public class ThemeServiceImpl implements ThemeService {
 
     private Mono<Theme> doInstall(Publisher<DataBuffer> content, @Nullable Scheduler scheduler) {
         var themeRoot = this.themeRoot.get();
-        return unzipThemeTo(content, themeRoot, scheduler).flatMap(theme -> persistent(theme, false));
+        return unzipThemeTo(content, themeRoot, scheduler)
+                .flatMap(theme -> persistent(theme, false))
+                .delayUntil(theme -> themeAssetsPrecompressor.precompress(getThemePath(theme)));
     }
 
     /**
